@@ -49,10 +49,27 @@ char *esp_send(struct sp_port *port, char msg[], enum sp_return *result, int tim
     return buff;
 }
 
+int check_port(struct sp_port *port)
+{
+    enum sp_transport transport = sp_get_port_transport(port);
+    if(transport == SP_TRANSPORT_USB){
+        int vid, pid;
+        sp_get_port_usb_vid_pid(port, &vid, &pid);
+        if(vid == VID && pid == PID){
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int turn_pin(char *port, int pin, char *mode)
 {
     struct sp_port *esp = NULL;
     enum sp_return result = sp_get_port_by_name(port, &esp);
+    if(result != SP_OK){
+        return 1;
+    }
+    result = check_port(esp);
     if(result != SP_OK){
         return 1;
     }
@@ -68,8 +85,9 @@ int turn_pin(char *port, int pin, char *mode)
         else if(strcmp("Pin is not valid", msg->valuestring) == 0)
             return 3;
         cJSON_Delete(data);
+        return 0;
     }
-    return 0;
+    return -1;
 }
 
 int get_sensor(char *port, int pin, char *model, char *sensor, double *hum, double *temp)
@@ -101,4 +119,5 @@ int get_sensor(char *port, int pin, char *model, char *sensor, double *hum, doub
             return 2;
         }
     }
+    return -1;
 }
