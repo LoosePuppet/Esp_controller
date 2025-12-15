@@ -1,0 +1,1 @@
+void add_ubus_object(struct ubus_context *ctx);
