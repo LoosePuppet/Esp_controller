@@ -10,17 +10,9 @@
 
 volatile sig_atomic_t run = 1;
 
-void sig_handler(int signum)
-{
-    run = 0;
-}
 
 int main()
 {
-    /*signal(SIGINT, sig_handler);
-    signal(SIGTERM, sig_handler);
-    signal(SIGSTOP, sig_handler);*/
-
     struct ubus_context *ctx;
     uloop_init();
     ctx = ubus_connect(NULL);
