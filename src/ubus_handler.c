@@ -79,6 +79,7 @@ int get_devices(struct ubus_context *ctx, struct ubus_object *obj,
         blobmsg_close_table(&b, cook);
         sp_free_port(esp[i]);
     }
+    free(esp);
     blobmsg_close_array(&b, cookie);
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);

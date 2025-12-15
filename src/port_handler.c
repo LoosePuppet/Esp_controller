@@ -67,38 +67,60 @@ int turn_pin(char *port, int pin, char *mode)
     struct sp_port *esp = NULL;
     enum sp_return result = sp_get_port_by_name(port, &esp);
     if(result != SP_OK){
+        if(esp != NULL)
+            sp_free_port(esp);
         return 1;
     }
     result = check_port(esp);
     if(result != SP_OK){
+        sp_free_port(esp);
         return 1;
     }
     char send[50];
     sprintf(send, "{\"action\":\"%s\", \"pin\":%d}", mode, pin);
     char *res = esp_send(esp, send, &result, 1100);
+    int response = -1;
     if(result > 0){
         cJSON *data = cJSON_Parse(res);
         cJSON *msg = NULL;
         msg = cJSON_GetObjectItem(data, "msg");
-        if(strcmp("Action is not valid", msg->valuestring) == 0)
-            return 2;
-        else if(strcmp("Pin is not valid", msg->valuestring) == 0)
-            return 3;
+        if(strcmp("Action is not valid", msg->valuestring) == 0){
+            cJSON_Delete(data);
+            response = 2;
+            goto clean;
+        }
+        else if(strcmp("Pin is not valid", msg->valuestring) == 0){
+            cJSON_Delete(data);
+            response = 3;
+            goto clean;
+        }
         cJSON_Delete(data);
-        return 0;
+        response = 0;
     }
-    return -1;
+clean:
+    sp_free_port(esp);
+    free(res);
+    return response;
 }
 
 int get_sensor(char *port, int pin, char *model, char *sensor, double *hum, double *temp)
 {
     struct sp_port *esp = NULL;
     enum sp_return result = sp_get_port_by_name(port, &esp);
-    if(result != SP_OK)
+    if(result != SP_OK){
+        if(esp != NULL)
+            sp_free_port(esp);
         return 1;
+    }
+    result = check_port(esp);
+    if(result != SP_OK){
+        sp_free_port(esp);
+        return 1;
+    }
     char send[128];
     sprintf(send, "{\"action\": \"get\", \"sensor\": \"%s\", \"pin\": %d, \"model\": \"%s\"}", sensor, pin, model);
     char *res = esp_send(esp, send, &result, 2000);
+    int response = -1;
     if(result > 0){
         cJSON *data = cJSON_Parse(res);
         cJSON *msg = NULL;
@@ -113,11 +135,14 @@ int get_sensor(char *port, int pin, char *model, char *sensor, double *hum, doub
             *hum = humidity->valuedouble;
             *temp = temperature->valuedouble;
             cJSON_Delete(data);
-            return 0;
+            response = 0;
         } else {
             cJSON_Delete(data);
-            return 2;
+            response = 2;
         }
     }
-    return -1;
+clean:
+    sp_free_port(esp);
+    free(res);
+    return response;
 }
