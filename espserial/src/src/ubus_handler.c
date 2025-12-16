@@ -3,6 +3,7 @@
 #include <libserialport.h>
 
 #include "port_handler.h"
+#include "action_handler.h"
 
 enum {
     SWITCH_PORT,
@@ -68,7 +69,7 @@ int get_devices(struct ubus_context *ctx, struct ubus_object *obj,
     blob_buf_init(&b, 0);
     int size = 0;
     struct sp_port **esp = get_esp_ports(&size);
-    void *cookie = blobmsg_open_array(&b, NULL);
+    void *cookie = blobmsg_open_array(&b, "devices");
     for(int i = 0; i < size; i++){
         void *cook = blobmsg_open_table(&b, NULL);
         int vid, pid;
@@ -86,6 +87,35 @@ int get_devices(struct ubus_context *ctx, struct ubus_object *obj,
     return 0;
 }
 
+int switch_case_handler(struct blob_buf b, int res)
+{
+    blobmsg_add_u32(&b, "rc", res);
+    switch (res) {
+    case 0:
+        return 0;
+        break;
+    case 1:
+        blobmsg_add_string(&b, "msg", "Port is unavailable");
+        break;
+    case 100:
+        blobmsg_add_string(&b, "msg", "Sensor did not respond");
+        break;
+    case 102:
+        blobmsg_add_string(&b, "msg", "Pin is not valid");
+        break;
+    case 103:
+        blobmsg_add_string(&b, "msg", "Action is not valid");
+        break;
+    case 104:
+        blobmsg_add_string(&b, "msg", "Model is not supported");
+        break;
+    default:
+        blobmsg_add_string(&b, "msg", "Port did not respond");
+        break;
+    }
+    return -1;
+}
+
 int switch_on(struct ubus_context *ctx, struct ubus_object *obj,
             struct ubus_request_data *req, const char *method,
             struct blob_attr *msg)
@@ -98,26 +128,11 @@ int switch_on(struct ubus_context *ctx, struct ubus_object *obj,
 
     if(tb[SWITCH_PIN] && tb[SWITCH_PORT]){
         int res = turn_pin(blobmsg_get_string(tb[SWITCH_PORT]), blobmsg_get_u32(tb[SWITCH_PIN]), "on");
-        switch (res)
-        {
-        case 0:
-            blobmsg_add_string(&b, "Response", "Pin was turned on");
-            break;
-        case 1:
-            blobmsg_add_string(&b, "Response", "Port is unavailable");
-            break;
-        case 2:
-            blobmsg_add_string(&b, "Response", "Action is not valid");
-            break;
-        case 3:
-            blobmsg_add_string(&b, "Response", "Pin is not valid");
-            break;
-        default:
-            blobmsg_add_string(&b, "Response", "Port did not respond");
-            break;
+        if(switch_case_handler(b, res) == 0){
+            blobmsg_add_string(&b, "msg", "Pin was turned on");
         }
     } else {
-        blobmsg_add_string(&b, "Response", "Failed to parse data");
+        blobmsg_add_string(&b, "msg", "Failed to parse data");
     }
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
@@ -136,26 +151,11 @@ int switch_off(struct ubus_context *ctx, struct ubus_object *obj,
 
     if(tb[SWITCH_PIN] && tb[SWITCH_PORT]){
         int res = turn_pin(blobmsg_get_string(tb[SWITCH_PORT]), blobmsg_get_u32(tb[SWITCH_PIN]), "off");
-        switch (res)
-        {
-        case 0:
-            blobmsg_add_string(&b, "Response", "Pin was turned off");
-            break;
-        case 1:
-            blobmsg_add_string(&b, "Response", "Port is unavailable");
-            break;
-        case 2:
-            blobmsg_add_string(&b, "Response", "Action is not valid");
-            break;
-        case 3:
-            blobmsg_add_string(&b, "Response", "Pin is not valid");
-            break;
-        default:
-            blobmsg_add_string(&b, "Response", "Port did not respond");
-            break;
+        if(switch_case_handler(b, res) == 0){
+            blobmsg_add_string(&b, "msg", "Pin was turned off");
         }
     } else {
-        blobmsg_add_string(&b, "Response", "Failed to parse data");
+        blobmsg_add_string(&b, "msg", "Failed to parse data");
     }
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);
@@ -182,28 +182,15 @@ int get_data(struct ubus_context *ctx, struct ubus_object *obj,
         double hum = 0;
         double temp = 0;
         int res = get_sensor(port, pin, model, sensor, &hum, &temp);
-
-        switch (res)
-        {
-        case 0:
-            blobmsg_add_string(&b, "Response", "DHT data read");
+        if(switch_case_handler(b, res) == 0){
+            blobmsg_add_string(&b, "msg", "DHT data read");
             void *cookie = blobmsg_open_table(&b, "data");
             blobmsg_add_double(&b, "humidity", hum);
             blobmsg_add_double(&b, "temperature", temp);
             blobmsg_close_table(&b, cookie);
-            break;
-        case 1:
-            blobmsg_add_string(&b, "Response", "Port is unavailable");
-            break;
-        case 2:
-            blobmsg_add_string(&b, "Response", "Incorrect model, sensor or pin");
-            break;
-        default:
-            blobmsg_add_string(&b, "Response", "Port did not respond");
-            break;
         }
     } else{
-        blobmsg_add_string(&b, "Response", "Failed to parse data");
+        blobmsg_add_string(&b, "msg", "Failed to parse data");
     }
     ubus_send_reply(ctx, req, b.head);
     blob_buf_free(&b);

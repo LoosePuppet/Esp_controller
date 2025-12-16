@@ -3,6 +3,6 @@
 #define VID 0x10c4
 #define PID 0xea60
 struct sp_port **get_esp_ports(int *size);
-int turn_pin(char *port, int pin, char *mode);
-int get_sensor(char *port, int pin, char *model, char *sensor, double *hum, double *temp);
+enum sp_return esp_send(struct sp_port *port, char msg[], char **buff, int timeout);
+int check_port(struct sp_port *port);
 #endif
