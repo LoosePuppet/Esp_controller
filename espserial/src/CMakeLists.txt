@@ -31,3 +31,7 @@ target_include_directories(
     PUBLIC
         ${INCLUDE_DIR}
 )
+
+include(GNUInstallDirs)
+
+install(TARGETS ${DEAMON_NAME} DESTINATION ${CMAKE_INSTALL_FULL_BINDIR})
