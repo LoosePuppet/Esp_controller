@@ -23,7 +23,7 @@ int turn_pin(char *port, int pin, char *mode)
     char send[50];
     sprintf(send, "{\"action\":\"%s\", \"pin\":%d}", mode, pin);
     char *res = (char *)malloc(256 * sizeof(char));
-    result = esp_send(esp, send, &res, 1100);
+    result = send_data(esp, send, &res, 1100);
     int response = -1;
     if(result > 0){
         cJSON *data = cJSON_Parse(res);
@@ -56,7 +56,7 @@ int get_sensor(char *port, int pin, char *model, char *sensor, double *hum, doub
     sprintf(send, "{\"action\": \"get\", \"sensor\": \"%s\", \"pin\": %d, \"model\": \"%s\"}", sensor, pin, model);
 
     char *res = (char *)calloc(256, sizeof(char));
-    result = esp_send(esp, send, &res, 2000);
+    result = send_data(esp, send, &res, 2000);
     int response = -1;
     if(result > 0){
         cJSON *data = cJSON_Parse(res);

@@ -37,7 +37,7 @@ struct sp_port **get_esp_ports(int *size)
     return esp_ports;
 }
 
-enum sp_return esp_send(struct sp_port *port, char msg[], char **buff, int timeout)
+enum sp_return send_data(struct sp_port *port, char msg[], char **buff, int timeout)
 {
     sp_open(port, SP_MODE_READ_WRITE);
     sp_set_baudrate(port, 9600);
